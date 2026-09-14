@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deck of Fate Kalkulačka</title>
+<meta name="description" content="Kalkulačka bodů pro event Deck of Fate v RAID: Shadow Legends — spočítá body ze Soul Stones a kolik jich ještě chybí do cíle.">
+<meta name="theme-color" content="#eef0f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131420" media="(prefers-color-scheme: dark)">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
+
+  :root {
+    --bg: #eef0f6;
+    --surface: #ffffff;
+    --surface-2: #e4e7f0;
+    --border: #d3d7e3;
+    --text: #1c1f2b;
+    --text-muted: #5b6072;
+    --c-eternal: #b8860f;
+    --c-immortal: #6d59c4;
+    --c-mortal: #5f6a80;
+    --accent: #1f8f78;
+    --accent-soft: #d8ede8;
+    --success: #1f8f78;
+    --shadow: 0 1px 2px rgba(28,31,43,0.04), 0 8px 24px rgba(28,31,43,0.06);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #131420;
+      --surface: #1b1d2c;
+      --surface-2: #242739;
+      --border: #33364d;
+      --text: #eceef5;
+      --text-muted: #9a9db3;
+      --c-eternal: #e3b657;
+      --c-immortal: #a190e8;
+      --c-mortal: #8891a8;
+      --accent: #4fc3a8;
+      --accent-soft: #1d3733;
+      --success: #4fc3a8;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 28px rgba(0,0,0,0.35);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #131420;
+    --surface: #1b1d2c;
+    --surface-2: #242739;
+    --border: #33364d;
+    --text: #eceef5;
+    --text-muted: #9a9db3;
+    --c-eternal: #e3b657;
+    --c-immortal: #a190e8;
+    --c-mortal: #8891a8;
+    --accent: #4fc3a8;
+    --accent-soft: #1d3733;
+    --success: #4fc3a8;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 28px rgba(0,0,0,0.35);
+  }
+
+  html { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  img { max-width: 100%; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Manrope', system-ui, sans-serif;
+    padding-inline: 20px;
+    padding-block: 40px;
+  }
+
+  .page {
+    max-width: 640px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  header {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0;
+  }
+
+  h1 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.6rem, 4vw, 2.15rem);
+    font-weight: 700;
+    margin: 0;
+    text-wrap: balance;
+    letter-spacing: 0.01em;
+  }
+
+  .sub {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    max-width: 46ch;
+  }
+
+  section.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .target-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px;
+    flex-wrap: wrap;
+  }
+
+  .target-row label {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .target-row .hint {
+    display: block;
+    font-weight: 400;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin-top: 2px;
+  }
+
+  input[type="number"] {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.95rem;
+    width: 100%;
+  }
+
+  input[type="number"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  #target {
+    width: 140px;
+    font-size: 1.05rem;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .stones {
+    display: flex;
+    flex-direction: column;
+    padding: 6px 20px;
+  }
+
+  .stone-row {
+    display: grid;
+    grid-template-columns: 1.5fr 0.85fr 0.85fr 1fr;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stone-row:last-child { border-bottom: none; }
+
+  .stone-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .stone-name .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent-color);
+    flex-shrink: 0;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 20%, transparent);
+  }
+
+  .stone-name .names {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .stone-name .full {
+    font-weight: 600;
+    font-size: 0.92rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .stone-name .rarity {
+    font-size: 0.74rem;
+    color: var(--accent-color);
+    font-weight: 600;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field label {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .subtotal {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.15;
+  }
+
+  .subtotal-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: 1.05rem;
+    color: var(--accent-color);
+  }
+
+  .subtotal-label {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  .summary {
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .summary-numbers {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+  }
+
+  .summary-numbers .block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .summary-numbers .label {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .summary-numbers .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+
+  .summary-numbers .value.total { color: var(--text); }
+  .summary-numbers .value.remaining { color: var(--accent); }
+  .summary-numbers .value.remaining.done { color: var(--success); }
+
+  .progress-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--c-mortal), var(--accent));
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+
+  .progress-fill.done {
+    background: var(--success);
+  }
+
+  .progress-caption {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .breakdown {
+    padding: 18px 20px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .breakdown h2 {
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin: 0;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .breakdown-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .breakdown-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+    padding: 8px 12px;
+    background: var(--surface-2);
+    border-radius: 10px;
+  }
+
+  .breakdown-item .name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+  }
+
+  .breakdown-item .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent-color);
+  }
+
+  .breakdown-item .count {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  .done-banner {
+    font-size: 0.9rem;
+    color: var(--success);
+    font-weight: 600;
+  }
+
+  @media (max-width: 480px) {
+    .stone-row {
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas:
+        "name name"
+        "points qty"
+        "subtotal subtotal";
+      row-gap: 8px;
+    }
+    .stone-name { grid-area: name; }
+    .stone-row .field:nth-of-type(1) { grid-area: points; }
+    .stone-row .field:nth-of-type(2) { grid-area: qty; }
+    .subtotal { grid-area: subtotal; flex-direction: row; justify-content: space-between; align-items: baseline; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header>
+    <p class="eyebrow">RAID: Shadow Legends</p>
+    <h1>Deck of Fate Kalkulačka</h1>
+    <p class="sub">Zadej počty duší a sleduj, kolik bodů máš dohromady a kolik ještě chybí do cíle.</p>
+  </header>
+
+  <section class="card target-row">
+    <label for="target">Cílový počet bodů
+      <span class="hint">Uprav, pokud se cíl eventu změní</span>
+    </label>
+    <input type="number" id="target" value="40000" min="1" step="1" inputmode="numeric">
+  </section>
+
+  <section class="card stones" id="stones">
+    <div class="stone-row" data-key="eternal" style="--accent-color: var(--c-eternal)">
+      <div class="stone-name">
+        <span class="dot"></span>
+        <div class="names">
+          <span class="full">Eternal Soul Stone</span>
+          <span class="rarity">nejvzácnější</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="points-eternal">Body/ks</label>
+        <input type="number" id="points-eternal" class="points" value="3250" min="0" step="1" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="qty-eternal">Počet</label>
+        <input type="number" id="qty-eternal" class="qty" value="0" min="0" step="1" inputmode="numeric">
+      </div>
+      <div class="subtotal">
+        <span class="subtotal-value" id="subtotal-eternal">0</span>
+        <span class="subtotal-label">bodů</span>
+      </div>
+    </div>
+
+    <div class="stone-row" data-key="immortal" style="--accent-color: var(--c-immortal)">
+      <div class="stone-name">
+        <span class="dot"></span>
+        <div class="names">
+          <span class="full">Immortal Soulstone</span>
+          <span class="rarity">střední</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="points-immortal">Body/ks</label>
+        <input type="number" id="points-immortal" class="points" value="650" min="0" step="1" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="qty-immortal">Počet</label>
+        <input type="number" id="qty-immortal" class="qty" value="0" min="0" step="1" inputmode="numeric">
+      </div>
+      <div class="subtotal">
+        <span class="subtotal-value" id="subtotal-immortal">0</span>
+        <span class="subtotal-label">bodů</span>
+      </div>
+    </div>
+
+    <div class="stone-row" data-key="mortal" style="--accent-color: var(--c-mortal)">
+      <div class="stone-name">
+        <span class="dot"></span>
+        <div class="names">
+          <span class="full">Mortal Soulstone</span>
+          <span class="rarity">běžná</span>
+        </div>
+      </div>
+      <div class="field">
+        <label for="points-mortal">Body/ks</label>
+        <input type="number" id="points-mortal" class="points" value="65" min="0" step="1" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="qty-mortal">Počet</label>
+        <input type="number" id="qty-mortal" class="qty" value="0" min="0" step="1" inputmode="numeric">
+      </div>
+      <div class="subtotal">
+        <span class="subtotal-value" id="subtotal-mortal">0</span>
+        <span class="subtotal-label">bodů</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card summary">
+    <div class="summary-numbers">
+      <div class="block">
+        <span class="label">Celkem bodů</span>
+        <span class="value total" id="total-value">0</span>
+      </div>
+      <div class="block">
+        <span class="label" id="remaining-label">Zbývá do cíle</span>
+        <span class="value remaining" id="remaining-value">40 000</span>
+      </div>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div class="progress-caption">
+      <span id="progress-percent">0 %</span>
+      <span id="target-echo">Cíl: 40 000</span>
+    </div>
+  </section>
+
+  <section class="card breakdown" id="breakdown-card">
+    <h2>Případně ještě potřebuješ (samostatně)</h2>
+    <div class="breakdown-list" id="breakdown-list"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var keys = ['eternal', 'immortal', 'mortal'];
+  var names = { eternal: 'Eternal Soul Stone', immortal: 'Immortal Soulstone', mortal: 'Mortal Soulstone' };
+  var target = document.getElementById('target');
+
+  function fmt(n) {
+    return Math.round(n).toLocaleString('cs-CZ');
+  }
+
+  function getEl(key, cls) {
+    return document.querySelector('.stone-row[data-key="' + key + '"] .' + cls);
+  }
+
+  function save() {
+    try {
+      var state = { target: target.value, rows: {} };
+      keys.forEach(function (k) {
+        state.rows[k] = {
+          points: getEl(k, 'points').value,
+          qty: getEl(k, 'qty').value
+        };
+      });
+      localStorage.setItem('deck-of-fate-calc', JSON.stringify(state));
+    } catch (e) { /* storage unavailable, ignore */ }
+  }
+
+  function restore() {
+    try {
+      var raw = localStorage.getItem('deck-of-fate-calc');
+      if (!raw) return;
+      var state = JSON.parse(raw);
+      if (state.target) target.value = state.target;
+      keys.forEach(function (k) {
+        if (state.rows && state.rows[k]) {
+          getEl(k, 'points').value = state.rows[k].points;
+          getEl(k, 'qty').value = state.rows[k].qty;
+        }
+      });
+    } catch (e) { /* storage unavailable or malformed, ignore */ }
+  }
+
+  function recalc() {
+    var total = 0;
+    var perStonePoints = {};
+
+    keys.forEach(function (k) {
+      var points = parseFloat(getEl(k, 'points').value) || 0;
+      var qty = parseFloat(getEl(k, 'qty').value) || 0;
+      var subtotal = points * qty;
+      total += subtotal;
+      perStonePoints[k] = points;
+      document.getElementById('subtotal-' + k).textContent = fmt(subtotal);
+    });
+
+    var targetVal = parseFloat(target.value) || 0;
+    var remaining = Math.max(targetVal - total, 0);
+    var over = total - targetVal;
+    var percent = targetVal > 0 ? Math.min(100, (total / targetVal) * 100) : 0;
+    var isDone = targetVal > 0 && total >= targetVal;
+
+    document.getElementById('total-value').textContent = fmt(total);
+    document.getElementById('target-echo').textContent = 'Cíl: ' + fmt(targetVal);
+    document.getElementById('progress-fill').style.width = percent + '%';
+    document.getElementById('progress-fill').classList.toggle('done', isDone);
+    document.getElementById('progress-percent').textContent = percent.toFixed(1).replace('.', ',') + ' %';
+
+    var remainingLabel = document.getElementById('remaining-label');
+    var remainingValue = document.getElementById('remaining-value');
+    remainingValue.classList.toggle('done', isDone);
+
+    if (isDone) {
+      remainingLabel.textContent = 'Cíl splněn';
+      remainingValue.textContent = over > 0 ? '+' + fmt(over) : fmt(0);
+    } else {
+      remainingLabel.textContent = 'Zbývá do cíle';
+      remainingValue.textContent = fmt(remaining);
+    }
+
+    var list = document.getElementById('breakdown-list');
+    list.innerHTML = '';
+
+    if (isDone) {
+      var banner = document.createElement('p');
+      banner.className = 'done-banner';
+      banner.textContent = 'Cíl je splněný — případný přebytek: ' + fmt(Math.max(over, 0)) + ' bodů.';
+      list.appendChild(banner);
+    } else {
+      keys.forEach(function (k) {
+        var pts = perStonePoints[k];
+        var item = document.createElement('div');
+        item.className = 'breakdown-item';
+
+        var name = document.createElement('span');
+        name.className = 'name';
+        var dot = document.createElement('span');
+        dot.className = 'dot';
+        dot.style.setProperty('--accent-color', 'var(--c-' + k + ')');
+        dot.style.background = 'var(--c-' + k + ')';
+        name.appendChild(dot);
+        name.appendChild(document.createTextNode(names[k]));
+
+        var count = document.createElement('span');
+        count.className = 'count';
+        count.textContent = pts > 0 ? Math.ceil(remaining / pts) + ' ks' : '—';
+
+        item.appendChild(name);
+        item.appendChild(count);
+        list.appendChild(item);
+      });
+    }
+
+    save();
+  }
+
+  document.querySelectorAll('input[type="number"]').forEach(function (input) {
+    input.addEventListener('input', recalc);
+  });
+
+  restore();
+  recalc();
+
+})();
+</script>
+
+</body>
+</html>
