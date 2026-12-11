@@ -512,6 +512,19 @@
     return Math.round(n).toLocaleString('cs-CZ');
   }
 
+  // Kusy i body jsou celá čísla: desetinná/záporná hodnota se zaokrouhlí dolů
+  // na celé nezáporné číslo a opravená hodnota se rovnou ukáže v poli.
+  function intVal(input) {
+    var v = Math.floor(parseFloat(input.value));
+    return v > 0 ? v : 0;
+  }
+
+  function normalize(input) {
+    if (input.value === '') return;
+    var v = intVal(input);
+    if (String(v) !== input.value) input.value = v;
+  }
+
   function getEl(key, cls) {
     return document.querySelector('.stone-row[data-key="' + key + '"] .' + cls);
   }
@@ -549,15 +562,15 @@
     var perStonePoints = {};
 
     keys.forEach(function (k) {
-      var points = Math.max(0, parseFloat(getEl(k, 'points').value) || 0);
-      var qty = Math.max(0, parseFloat(getEl(k, 'qty').value) || 0);
+      var points = intVal(getEl(k, 'points'));
+      var qty = intVal(getEl(k, 'qty'));
       var subtotal = points * qty;
       total += subtotal;
       perStonePoints[k] = points;
       document.getElementById('subtotal-' + k).textContent = fmt(subtotal);
     });
 
-    var targetVal = Math.max(0, parseFloat(target.value) || 0);
+    var targetVal = intVal(target);
     var remaining = Math.max(targetVal - total, 0);
     var over = total - targetVal;
     var percent = targetVal > 0 ? Math.min(100, (total / targetVal) * 100) : 0;
@@ -618,11 +631,16 @@
     save();
   }
 
-  document.querySelectorAll('input[type="number"]').forEach(function (input) {
-    input.addEventListener('input', recalc);
+  var inputs = document.querySelectorAll('input[type="number"]');
+  inputs.forEach(function (input) {
+    input.addEventListener('input', function () {
+      normalize(input);
+      recalc();
+    });
   });
 
   restore();
+  inputs.forEach(normalize);
   recalc();
 
 })();
