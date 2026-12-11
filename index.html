@@ -17,7 +17,7 @@
     --border: #d3d7e3;
     --text: #1c1f2b;
     --text-muted: #5b6072;
-    --c-eternal: #b8860f;
+    --c-eternal: #8f6a0b;
     --c-immortal: #6d59c4;
     --c-mortal: #5f6a80;
     --accent: #1f8f78;
@@ -386,8 +386,8 @@
       row-gap: 8px;
     }
     .stone-name { grid-area: name; }
-    .stone-row .field:nth-of-type(1) { grid-area: points; }
-    .stone-row .field:nth-of-type(2) { grid-area: qty; }
+    .stone-row .field:nth-of-type(2) { grid-area: points; }
+    .stone-row .field:nth-of-type(3) { grid-area: qty; }
     .subtotal { grid-area: subtotal; flex-direction: row; justify-content: space-between; align-items: baseline; }
   }
 </style>
@@ -413,17 +413,17 @@
       <div class="stone-name">
         <span class="dot"></span>
         <div class="names">
-          <span class="full">Eternal Soul Stone</span>
+          <span class="full" id="name-eternal">Eternal Soul Stone</span>
           <span class="rarity">nejvzácnější</span>
         </div>
       </div>
       <div class="field">
         <label for="points-eternal">Body/ks</label>
-        <input type="number" id="points-eternal" class="points" value="3250" min="0" step="1" inputmode="numeric">
+        <input type="number" id="points-eternal" aria-describedby="name-eternal" class="points" value="3250" min="0" step="1" inputmode="numeric">
       </div>
       <div class="field">
         <label for="qty-eternal">Počet</label>
-        <input type="number" id="qty-eternal" class="qty" value="0" min="0" step="1" inputmode="numeric">
+        <input type="number" id="qty-eternal" aria-describedby="name-eternal" class="qty" value="0" min="0" step="1" inputmode="numeric">
       </div>
       <div class="subtotal">
         <span class="subtotal-value" id="subtotal-eternal">0</span>
@@ -435,17 +435,17 @@
       <div class="stone-name">
         <span class="dot"></span>
         <div class="names">
-          <span class="full">Immortal Soulstone</span>
+          <span class="full" id="name-immortal">Immortal Soulstone</span>
           <span class="rarity">střední</span>
         </div>
       </div>
       <div class="field">
         <label for="points-immortal">Body/ks</label>
-        <input type="number" id="points-immortal" class="points" value="650" min="0" step="1" inputmode="numeric">
+        <input type="number" id="points-immortal" aria-describedby="name-immortal" class="points" value="650" min="0" step="1" inputmode="numeric">
       </div>
       <div class="field">
         <label for="qty-immortal">Počet</label>
-        <input type="number" id="qty-immortal" class="qty" value="0" min="0" step="1" inputmode="numeric">
+        <input type="number" id="qty-immortal" aria-describedby="name-immortal" class="qty" value="0" min="0" step="1" inputmode="numeric">
       </div>
       <div class="subtotal">
         <span class="subtotal-value" id="subtotal-immortal">0</span>
@@ -457,17 +457,17 @@
       <div class="stone-name">
         <span class="dot"></span>
         <div class="names">
-          <span class="full">Mortal Soulstone</span>
+          <span class="full" id="name-mortal">Mortal Soulstone</span>
           <span class="rarity">běžná</span>
         </div>
       </div>
       <div class="field">
         <label for="points-mortal">Body/ks</label>
-        <input type="number" id="points-mortal" class="points" value="65" min="0" step="1" inputmode="numeric">
+        <input type="number" id="points-mortal" aria-describedby="name-mortal" class="points" value="65" min="0" step="1" inputmode="numeric">
       </div>
       <div class="field">
         <label for="qty-mortal">Počet</label>
-        <input type="number" id="qty-mortal" class="qty" value="0" min="0" step="1" inputmode="numeric">
+        <input type="number" id="qty-mortal" aria-describedby="name-mortal" class="qty" value="0" min="0" step="1" inputmode="numeric">
       </div>
       <div class="subtotal">
         <span class="subtotal-value" id="subtotal-mortal">0</span>
@@ -487,7 +487,7 @@
         <span class="value remaining" id="remaining-value">40 000</span>
       </div>
     </div>
-    <div class="progress-track">
+    <div class="progress-track" id="progress-track" role="progressbar" aria-label="Postup k cíli" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <div class="progress-fill" id="progress-fill"></div>
     </div>
     <div class="progress-caption">
@@ -549,15 +549,15 @@
     var perStonePoints = {};
 
     keys.forEach(function (k) {
-      var points = parseFloat(getEl(k, 'points').value) || 0;
-      var qty = parseFloat(getEl(k, 'qty').value) || 0;
+      var points = Math.max(0, parseFloat(getEl(k, 'points').value) || 0);
+      var qty = Math.max(0, parseFloat(getEl(k, 'qty').value) || 0);
       var subtotal = points * qty;
       total += subtotal;
       perStonePoints[k] = points;
       document.getElementById('subtotal-' + k).textContent = fmt(subtotal);
     });
 
-    var targetVal = parseFloat(target.value) || 0;
+    var targetVal = Math.max(0, parseFloat(target.value) || 0);
     var remaining = Math.max(targetVal - total, 0);
     var over = total - targetVal;
     var percent = targetVal > 0 ? Math.min(100, (total / targetVal) * 100) : 0;
@@ -567,6 +567,7 @@
     document.getElementById('target-echo').textContent = 'Cíl: ' + fmt(targetVal);
     document.getElementById('progress-fill').style.width = percent + '%';
     document.getElementById('progress-fill').classList.toggle('done', isDone);
+    document.getElementById('progress-track').setAttribute('aria-valuenow', percent.toFixed(1));
     document.getElementById('progress-percent').textContent = percent.toFixed(1).replace('.', ',') + ' %';
 
     var remainingLabel = document.getElementById('remaining-label');
@@ -606,7 +607,7 @@
 
         var count = document.createElement('span');
         count.className = 'count';
-        count.textContent = pts > 0 ? Math.ceil(remaining / pts) + ' ks' : '—';
+        count.textContent = pts > 0 ? fmt(Math.ceil(remaining / pts)) + ' ks' : '—';
 
         item.appendChild(name);
         item.appendChild(count);
